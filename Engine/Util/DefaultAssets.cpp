@@ -6,7 +6,7 @@ const char* ShaderDefVert =
         layout(location = 0) in vec3 attribPos;
         layout(location = 1) in vec2 texCoord;
         
-        uniform mat4 uMvp = mat4(1.0);
+        uniform mat4 uMvp;
         
         out vec2 uv;
         

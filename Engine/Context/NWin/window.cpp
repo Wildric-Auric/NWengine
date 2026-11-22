@@ -186,7 +186,7 @@ Window* Window::stCreateWindow(WindowCrtInfo& crtInfo) {
 	win._style	  = crtInfo.style;
 	WIN_CHECK(win._dcHandle);
 	// Set winapi parameterss 
-    win.show();	
+    if (crtInfo.show) win.show();	
     // WIN_CHECK(SetLayeredWindowAttributes((HWND)h, RGB(255, 0, 0), 100, LWA_ALPHA)); Only if WS_TRANSPARENT is set
 
 	win._keyboard.create(crtInfo.inputBufferSize);

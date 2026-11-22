@@ -54,14 +54,13 @@ bool Renderer::_DrawPrep() {
 		target = Camera::ActiveCamera;
 	if(target == nullptr)
 		return 0;
-
 	target->fbo.Resolve();
-
-	fVec2 nativeSize = fVec2(target->fbo.GetAtt(0).tex._size.x, target->fbo.GetAtt(0).tex._size.y) * _offscreenCoeff;
-	sprite->container.UpdateSize(nativeSize.x, nativeSize.y);
-	cam->ChangeOrtho(nativeSize.x, nativeSize.y);
+    if (!disableAutoResize) {
+	    fVec2 nativeSize = fVec2(target->fbo.GetAtt(0).tex._size.x, target->fbo.GetAtt(0).tex._size.y) * _offscreenCoeff;
+	    cam->ChangeOrtho(nativeSize.x, nativeSize.y);
+    }
 	cam->Update();
-
+	sprite->container.UpdateSize(cam->size.x, cam->size.y);
 	sprite->texture = &target->fbo.GetAtt(0).tex;
 	sprite->texture->SetMaxFilter(_magFilter);
 	sprite->texture->SetMinFilter(_minFilter);

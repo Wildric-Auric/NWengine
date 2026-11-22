@@ -78,6 +78,7 @@ typedef struct {
 typedef struct {
 	char*	 desc;
 	wyn_rect rect;
+    boolean     show;
 } wyn_crt_info;
 
 typedef struct {

@@ -574,8 +574,10 @@ int GenericDialog(char* cmd, char* filters[], int filterCount, bool save, const 
             cmd[p] = (*filters)[j];
             ++p; ++j;
         }
-        cmd[p] = ' ';
-        p++;
+        if (i != filterCount - 1) {
+            cmd[p] = ' ';
+            p++;
+        }
         filters++;
     }
     cmd[p]   = '\"';
@@ -603,27 +605,53 @@ int PipeExAndRead(char* buff, char* cmd) {
 
 int GetFileScanf(char* val, int maxSize, bool save) {        
     val[0] = 0;                                              
-    printf("-----xxxx-----\n%s", save ? "Save As(Path): ": "Select a file(Path): " );                                   
+    printf(  "-----Begin input---\n%s", save ? "Save As(Path): ": "Select a file(Path): " );                                   
     fgets(val, maxSize, stdin);                              
+    int len = strlen(val);
     printf("\n-----Input End-----\n");                       
-    std::string ret = std::string(val);                      
-    if (ret.size() && ret.back() == '\n') ret.pop_back();    
-    return ret.size();                                       
+    while (len && val[len-1] == '\n') {--len; val[len] = 0;} 
+    return len;                                       
 }
 
-std::string LinuxDialog(char* exts[], int extsCount, bool save) {
-    char* dsk = getenv("XDG_CURRENT_DESKTOP");
-    char* cmd = (char*)malloc(1024);
-    char* path= (char*)malloc(512);
-    cmd[0]    = 0;
-    path[0]   = 0;
+int LinuxDialogCmp(const char* dsk, char* cmd, char* exts[], int extsCount, bool save) {
     if (!strcmp("KDE", dsk)) {
         const char* baseSaveKDE = save ? saveAsKDE : selectKDE;
         GenericDialog(cmd, exts, extsCount, save, baseSaveKDE, fileFilterKDE);
+        return 1;
     }
     if (!strcmp("GNOME", dsk)) {
         const char* baseSaveGNOME = save ? saveAsGNOME: selectGNOME;
         GenericDialog(cmd, exts, extsCount, save, baseSaveGNOME, fileFilterGNOME);
+        return 2;
+    }
+    return 0;
+}
+
+std::string LinuxDialog(char* exts[], int extsCount, bool save) {
+    const char* dsk = getenv("XDG_CURRENT_DESKTOP");
+    char* cmd = (char*)malloc(1024);
+    char* path= (char*)malloc(512);
+    char* tmp = (char*)malloc(512);
+    int   val = 0;
+    cmd [0]   = 0;
+    path[0]   = 0;
+    tmp [0]    = 0;
+    char* tmpPtr = tmp;  
+    while(*dsk) {
+        if (*dsk == ':') { 
+            ++dsk; 
+            val = LinuxDialogCmp(tmp, cmd, exts, extsCount, save);
+            if (val) break;
+            tmpPtr  = tmp;
+            *tmpPtr = 0;
+            continue; 
+        }
+        *tmpPtr = *dsk;
+        ++tmpPtr; *tmpPtr = 0;
+        ++dsk;
+    }
+    if (!val) {
+        LinuxDialogCmp(tmp, cmd, exts, extsCount, save);
     }
     if (cmd[0] != 0) {
         PipeExAndRead(path, cmd);
@@ -634,6 +662,7 @@ std::string LinuxDialog(char* exts[], int extsCount, bool save) {
     std::string ret = std::string(path);
     free(cmd);
     free(path);
+    free(tmp);
     return ret;
 }
 

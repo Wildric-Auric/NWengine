@@ -162,6 +162,7 @@ class Context {
 	 *@brief change to set OpenGL context creation parameters such as minor/major versions.
 	 */
 	static OpenGLInfo _glInfo;
+    static bool       hideWindowOnInit; 
 };
 
 namespace GPUCap {

@@ -70,13 +70,18 @@ class ShaderParser {
 	std::string												 shaderVersion = "";
 	std::vector<uint16_t>									 enabledAtts;
 
+    std::string forceVersion[2]                                            = {"",""};
+    bool        forceStandardVertexShader                                  = 0;
+
 	ShaderParser();
 	bool PushToken();
 	void PopToken();
 	void Tokenize();
     void PreprocessTokens();
 	void ProcessTokens();
+	void PostProcessTokens();
     void FillShaderText();
+    void PostProcessPlainShaderText();
 	void _Parse();
 	void Parse(const char* src);
 	void ParseFromPath(const char* path);

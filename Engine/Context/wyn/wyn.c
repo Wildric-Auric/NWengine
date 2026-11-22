@@ -338,7 +338,7 @@ int wyn_linux_create(wyndow* w, wyn_crt_info* crt_inf) {
 	memset(w->keyboard.events, 0, sizeof(w->keyboard.events));
 	memset(w->keyboard.update_list, 0, sizeof(w->keyboard.update_list));
 	w->keyboard.update_idx = -1;
-	wyn_linux_show(w, 1);
+	wyn_linux_show(w, crt_inf->show);
 	wyn_linux_set_title(w, crt_inf->desc);
     Atom wmDel = XInternAtom(dat->dsp, "WM_DELETE_WINDOW", 0);
     XSetWMProtocols(dat->dsp, w->handle, &wmDel, 1);

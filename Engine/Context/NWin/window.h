@@ -50,6 +50,7 @@ struct WindowCrtInfo {
 	Word  style				  = (Word)WindowStyle::Default;
 	Word  exStyle			  = (Word)WindowExStyle::Default;
 	int	  inputBufferSize	  = 256;
+    bool  show                = 1;
 };
 
 class Window {

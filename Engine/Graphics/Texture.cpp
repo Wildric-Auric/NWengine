@@ -2,10 +2,6 @@
 #include "GL/glew.h"
 #include "Image.h"
 
-void Texture::SetFromCPU(uint8* pixelBuffer, TexChannelInfo info, TexType_Exp atype, int extFmt, int compType) {
-	NW_GL_CALL(glTexImage2D(GL_TEXTURE_2D, 0, type, _size.x, _size.y, 0, extFmt ? extFmt : info, compType, pixelBuffer));
-}
-
 void Texture::_GPUGen(uint8* pixelBuffer, TexChannelInfo info, TexType_Exp atype, int extFmt, int compType) {
     type = atype;
 	NW_GL_CALL(glGenTextures(1, &_glID)); 
@@ -15,6 +11,19 @@ void Texture::_GPUGen(uint8* pixelBuffer, TexChannelInfo info, TexType_Exp atype
 	NW_GL_CALL(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE));
 	NW_GL_CALL(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE));
 
+    //TODO::Quickly added, maybe refector all
+    switch (atype) {
+        case TexType_Exp_r32ui: {
+            extFmt   = GL_RED_INTEGER;
+            compType = GL_UNSIGNED_INT;
+            break;
+        }
+        case TexType_Exp_r8ui: {
+            extFmt   = GL_RED_INTEGER;
+            compType = GL_UNSIGNED_BYTE;
+            break;
+        }
+    }
 	if(info == TexChannelInfo::NW_R)
 		glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 	// TODO::Fix the following line to handle the case of one byte
@@ -135,8 +144,10 @@ void Texture3D::_GPUGen(uint8* pixelBuffer, TexChannelInfo info, TexType_Exp pty
 	NW_GL_CALL(glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE));
 	NW_GL_CALL(glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE));
 
-	if(info == TexChannelInfo::NW_R)
+	if(info == TexChannelInfo::NW_R) {
+        glPixelStorei(GL_PACK_ALIGNMENT, 1);
 		glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    }
 	// TODO::Fix the following line to handle the case of one byte
 	NW_GL_CALL(glTexImage3D(GL_TEXTURE_3D, 0, type, _size.x, _size.y, _size.z, 0, info, GL_UNSIGNED_BYTE, pixelBuffer));
 	if(_hasMipMap) {

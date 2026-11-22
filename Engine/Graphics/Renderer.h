@@ -36,6 +36,7 @@ class Renderer {
 	 */
 	Camera* target = nullptr;
 
+    int disableAutoResize = 0;
 	/**
 	 * @brief The stretch coefficients for rendering.
 	 */

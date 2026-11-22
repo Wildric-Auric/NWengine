@@ -65,9 +65,13 @@ bool IsSep(char c) {
            c == ']' || c == ';';
 }
 
-bool IsValidTokenChar(char c) { return c != '\n' && c != ' ' && c != '\t'; }
-bool IsTokenEnd(char c) {       return c == '\t' || c == ' ' || c == '\n'; }
-bool IsNum(char c) {            return c >= '0' && c <= '9'; }
+bool IsSpace(char c) {
+    return c == '\t' || c == ' ';
+}
+
+bool IsValidTokenChar(char c) { return c != '\n' && !IsSpace(c);}
+bool IsTokenEnd(char c)       { return IsSpace(c) || c == '\n'; }
+bool IsNum(char c)            { return c >= '0' && c <= '9'; }
 
 void ExpNum(void* ptr) {
 	ShaderParser& p = *(ShaderParser*)ptr;
@@ -135,6 +139,9 @@ void General(void* ptr) {
         p.preProcDir = 1;
 		return;
 	} 
+    if (p.preProcDir && IsSpace(p.c) && p.tokens.back() != " ") {
+        p.tokens.push_back(" "); //conserve spaces in macros
+    }
 	if(IsValidTokenChar(p.c))
 		p.curToken += p.c;
 }
@@ -226,7 +233,8 @@ void TokenDirective(void* ptr) {
     //todo::add get next token and extra checks
     int i = 0;
     while (p.tokenIter != p.tokens.end() && *p.tokenIter != "#$") {
-        container.push_back(&*p.tokenIter);
+        if (*p.tokenIter != " ")
+            container.push_back(&*p.tokenIter);
         p.tokenIter++;
         ++i; 
     } 
@@ -343,6 +351,18 @@ void TokenGeneral(void* ptr) {
 void ShaderParser::PreprocessTokens() {
     std::string s;
     ShaderParser other;
+    std::string* last;
+    for (auto it = tokens.begin(); it != tokens.end(); it++) {
+        if ((*it != "define") && *last == "#") {
+            while (*it != "#$") {
+                if (*it == " ")
+                    it = tokens.erase(it);
+                else
+                    it++;
+            }
+        }
+        last = &*it;
+    }
     for (auto it = tokens.begin(); it != tokens.end(); ) {
         auto beg = it;
         if (*it != "#")       {it++; continue;}
@@ -395,6 +415,7 @@ void ShaderParser::FillShaderText() {
         locs.push_back({curType, &comp, 0}); 
     }
     bool skipPrg = 0;
+    bool inDefMacro = 0;
     std::string* nextTok;
     uint32_t index = 0;
     int cur   = 0;
@@ -412,6 +433,7 @@ void ShaderParser::FillShaderText() {
 				*curShaderTxt += '\n';
 			}
             skipPrg = 0;
+            inDefMacro = 0;
         }
         else if (skipPrg) {
             void();
@@ -450,6 +472,10 @@ void ShaderParser::FillShaderText() {
             }
             skipPrg = 1; 
         }
+        else if (*tokenIter == "define" && curShaderTxt->back() == '#') {
+            *curShaderTxt += "define";
+            inDefMacro = 1;
+        }
         else if (*tokenIter == "#") {
             *curShaderTxt += "#";
         }
@@ -465,14 +491,16 @@ void ShaderParser::FillShaderText() {
             *curShaderTxt += *tokenIter;
         } 
         else if (IsSep((*tokenIter)[0])) {
-            if (curShaderTxt->size() && isSpace(curShaderTxt->back()))
+            if (curShaderTxt->size() && isSpace(curShaderTxt->back()) && !inDefMacro)
 			    curShaderTxt->pop_back();
 			*curShaderTxt += *tokenIter;
+        }
+        else if (inDefMacro) {
+            *curShaderTxt += *tokenIter;
         }
         else {
 			*curShaderTxt += *tokenIter + " ";
         }
-
         index++;
     }
 }
@@ -481,12 +509,105 @@ void ShaderParser::AddCnst(const char* id, const char* value) { constants[id] = 
 
 void ShaderParser::ClearCnsts() { constants.clear(); }
 
+const char* NWDefVert =
+	R"V0G0N( 
+        layout(location = 0) in vec3 attribPos;
+        layout(location = 1) in vec2 coords;
+        uniform mat4 uMvp;
+        out vec2 uv;
+        out vec2 inUV;
+        out vec2 texCoord;
+        void main() {
+            gl_Position = uMvp * vec4(attribPos, 1.0);
+            uv       = coords;
+            inUV     = coords;
+            texCoord = coords; 
+        };
+)V0G0N";
+void ShaderParser::PostProcessPlainShaderText() {
+    if (!forceStandardVertexShader || !vert.size()) return;
+    vert = "\n#version " + shaderVersion + "\n" + NWDefVert;
+}
+
+
+static bool  IsTypeQualifier(const std::string& s) {
+    static std::vector<std::string> q = {
+        "readonly", "writeonly", "coherent", "volatile", "restrict",
+        "highp", "mediump", "lowp", "precise"
+    };
+    for (std::string& other : q) {
+        if (other == s)  
+            return 1;
+    }
+    return 0;
+}
+void ShaderParser::PostProcessTokens() {
+    auto iter = tokens.begin();
+    std::string last;
+    std::list<std::string>::iterator lookups[2] = {tokens.end(), tokens.end()};
+    int cur        = 0;
+    int i          = 0;
+    //we first set all versions to the same as last if we have 2
+    while (iter != tokens.end()) {
+        if (*iter == "version") {
+            last = *(--iter); ++iter;
+            if (last == "#") {
+                if (cur == 2) {
+                    printf("Warning: Ignored post processing version normalization, shader has more than 2 versions\n");
+                    break;
+                }
+                ++iter; lookups[cur] = iter;
+                --iter; ++cur;
+            }
+        }
+        ++iter;
+        ++i;
+    }
+    if (cur == 2) {
+        std::list<std::string>::iterator f = lookups[0];
+        std::list<std::string>::iterator s = lookups[1];
+        *f = *s; 
+        f++; s++;
+        *f = *s;
+    }
+    if (cur > 0) {
+        std::list<std::string>::iterator p = lookups[0];
+        shaderVersion = *p;
+		++p;
+		shaderVersion += " " + *p;
+    }
+
+    iter = tokens.begin();
+    last.clear();
+    while (iter != tokens.end()) {
+        if (ShaderParser::forceVersion[0].size() && *iter == "version") {
+            last = *(--iter); ++iter;
+            if (last == "#") {
+                ++iter; *iter = ShaderParser::forceVersion[0];
+                ++iter; *iter = ShaderParser::forceVersion[1];
+                --iter; --iter;
+            }
+        }
+        if (*iter != "uniform") {++iter ; continue;}
+        std::list<std::string>::iterator pos = iter;
+        last = *(--iter); ++iter;
+        while (IsTypeQualifier(last)) {
+            *iter = last; --iter;
+            last = *(--iter); ++iter;
+        }
+        *iter = "uniform";
+        iter = pos;
+        ++iter;
+    }
+}
 
 void ShaderParser::_Parse() {
 	Tokenize();
     PreprocessTokens();
 	ProcessTokens();
+    PostProcessTokens();
     FillShaderText();
+    PostProcessPlainShaderText();
 }
 
 void ShaderParser::Parse(const char* src) {

@@ -17,6 +17,6 @@
 #include "triangulation/TriangulationPrj.h"
 
 int main() {
-    Platformer::Run();
+    Sandbox::Run();
 	return 0;
 }

@@ -49,6 +49,8 @@ void Context::GetWinSize(fVec2* v) {
 
 void Context::SetViewPort(int x, int y, int sizeX, int sizeY) { NW_GL_CALL(glViewport(x, y, sizeX, sizeY)); }
 
+bool Context::hideWindowOnInit = 0;
+
 void Context::SetFullscreen(bool state) {
 #ifdef PLTFRM_LINUX
     //TODO::
@@ -75,6 +77,7 @@ void*  Context::InitContext(int scrWidth, int scrHeight) {
      c.desc      = (char*)"NWengine";
      c.rect.pos  = {100, 100};
      c.rect.size = {scrWidth, scrHeight};
+     c.show      = !Context::hideWindowOnInit;
      wyn_create(w, &c); 
      wyn_rz_cbk_reg(w, sizeCallback2, 0);
      WINDOW_WIDTH  = scrWidth;     
@@ -94,6 +97,7 @@ void*  Context::InitContext(int scrWidth, int scrHeight) {
 	 c.metrics.size = {scrWidth, scrHeight};
 	 c.style		= (NWin::Word)NWin::WindowStyle::Default;
 	 c.exStyle		= (NWin::Word)NWin::WindowExStyle::Default;
+     c.show         = !Context::hideWindowOnInit;
 	 w				= NWin::Window::stCreateWindow(c);
 
 	 NWin::Vec2 s;

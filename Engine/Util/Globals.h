@@ -11,7 +11,7 @@ extern int (*print)(const char* format, ...);
 #define NW_LOG_WARNING(str) print("%s", str)
 #define NW_LOG(str)			print("%s", str)
 
-#ifdef NW_RELEASE
+#if 0 //#ifdef NW_RELEASE
 #define NW_GL_TEST()
 #define NW_GL_ERROR_NO_CHECK(a)
 #else
